@@ -106,10 +106,11 @@ function openPhoto(project: Project) {
 
 const { updateAppearance } = useAppearance();
 function toggleTheme() {
-    const apply = () => updateAppearance(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
-    // Cross-fade the whole page where the browser supports it; otherwise switch instantly.
-    if (reduced() || !document.startViewTransition) return apply();
-    document.startViewTransition(apply);
+    const root = document.documentElement;
+    root.classList.add('theme-switching');
+    updateAppearance(root.classList.contains('dark') ? 'light' : 'dark');
+    // Turn transitions back on once the new colours have been painted.
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
 }
 
 // Fade sections in the first time they scroll into view.
@@ -479,7 +480,7 @@ onBeforeUnmount(() => {
             <div class="absolute bottom-0 left-0 h-0.5 w-full origin-left bg-primary" ref="progressBar" style="transform: scaleX(0)" aria-hidden="true" />
             <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
                 <a href="#top" class="font-bold tracking-tight">Charls Benedict Hidalgo</a>
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                <div class="flex w-full flex-wrap items-center justify-between gap-x-2 whitespace-nowrap text-[0.8rem] sm:w-auto sm:justify-end sm:gap-x-4 sm:text-sm">
                     <a v-for="s in sections" :key="s" :href="s === 'about' ? '#top' : `#${s}`" :aria-current="current === s ? 'true' : undefined" class="navlink hover:text-primary" @mouseenter="spotlight = s === 'about'" @mouseleave="spotlight = false" @focus="spotlight = s === 'about'" @blur="spotlight = false">{{ sectionNames[s] }}</a>
                     <button type="button" class="relative h-7 w-14 shrink-0 rounded-full border bg-muted hover:border-primary" aria-label="Switch between light and dark mode" title="Light / dark mode" @click="toggleTheme">
                         <span class="absolute top-0.5 left-0.5 flex size-5.5 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-300 dark:translate-x-7">
@@ -487,7 +488,7 @@ onBeforeUnmount(() => {
                             <svg class="hidden size-3.5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z" /></svg>
                         </span>
                     </button>
-                    <Link href="/login" class="text-muted-foreground hover:text-primary">Admin login</Link>
+                    <Link href="/login" class="text-muted-foreground hover:text-primary">Admin<span class="hidden sm:inline"> login</span></Link>
                 </div>
             </div>
         </nav>
@@ -516,9 +517,9 @@ onBeforeUnmount(() => {
                             <p class="text-sm text-muted-foreground">BS in Information Systems</p>
                         </div>
                     </div>
-                    <p class="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">BS in Information Systems graduate, bridging business and technology. I turn raw data into clear insights, build reliable systems that streamline operations, and manage projects with clear scope, visible progress and early risk tracking.</p>
                     <h1 class="mt-3 text-4xl font-bold tracking-tight md:text-5xl">Data Analyst</h1>
                     <p class="mt-1 text-lg font-semibold text-primary">Business intelligence, web development and project management</p>
+                    <p class="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">BS in Information Systems graduate, bridging business and technology. I turn raw data into clear insights, build reliable systems that streamline operations, and manage projects with clear scope, visible progress and early risk tracking.</p>
                     <div class="mt-3 flex flex-wrap gap-3">
                         <a href="#projects" class="rounded-lg bg-primary px-5 py-2 font-semibold text-primary-foreground transition hover:-translate-y-0.5">View projects</a>
                         <a href="#skills" class="rounded-lg border bg-card px-5 py-2 font-semibold transition hover:-translate-y-0.5 hover:border-primary">My skills</a>
@@ -1058,5 +1059,5 @@ html:not(.dark) .page {
 }
 html:not(.dark) .page .blob { background: radial-gradient(closest-side, #d4af4a, transparent); opacity: .3; }
 html:not(.dark) .page .hero { background-color: #fffefb; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .2s; animation-timing-function: ease-out; }
+.theme-switching *, .theme-switching *::before, .theme-switching *::after { transition: none !important; }
 </style>

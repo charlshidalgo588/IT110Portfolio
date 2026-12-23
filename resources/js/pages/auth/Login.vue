@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { Form, Head } from '@inertiajs/vue3';
+import { ref } from 'vue';
+import AuthShell from '@/components/AuthShell.vue';
 import InputError from '@/components/InputError.vue';
 import PasswordInput from '@/components/PasswordInput.vue';
 import TextLink from '@/components/TextLink.vue';
@@ -11,91 +13,45 @@ import { Spinner } from '@/components/ui/spinner';
 import { store } from '@/routes/login';
 import { request } from '@/routes/password';
 
-defineOptions({
-    layout: {
-        title: 'Log in to your account',
-        description: 'Enter your email and password below to log in',
-    },
-});
-
 defineProps<{
     status?: string;
     canResetPassword: boolean;
 }>();
+
+const capsLock = ref(false);
+function checkCaps(event: KeyboardEvent) {
+    capsLock.value = event.getModifierState?.('CapsLock') ?? false;
+}
 </script>
 
 <template>
     <Head title="Log in" />
 
-    <div
-        v-if="status"
-        class="mb-4 text-center text-sm font-medium text-green-600"
-    >
-        {{ status }}
-    </div>
-
-    <Form
-        v-bind="store.form()"
-        :reset-on-success="['password']"
-        v-slot="{ errors, processing }"
-        class="flex flex-col gap-6"
-    >
-        <div class="grid gap-6">
+    <AuthShell title="Log in to your account" description="Sign in to manage your portfolio projects" :status="status">
+        <Form v-bind="store.form()" :reset-on-success="['password']" v-slot="{ errors, processing }" class="grid gap-5">
             <div class="grid gap-2">
                 <Label for="email">Email address</Label>
-                <Input
-                    id="email"
-                    type="email"
-                    name="email"
-                    required
-                    v-focus
-                    :tabindex="1"
-                    autocomplete="email"
-                    placeholder="email@example.com"
-                />
+                <Input id="email" type="email" name="email" required v-focus autocomplete="email" placeholder="email@example.com" />
                 <InputError :message="errors.email" />
             </div>
 
-            <div class="grid gap-2">
-                <div class="flex items-center justify-between">
-                    <Label for="password">Password</Label>
-                    <TextLink
-                        v-if="canResetPassword"
-                        :href="request()"
-                        class="text-sm"
-                        :tabindex="5"
-                    >
-                        Forgot your password?
-                    </TextLink>
-                </div>
-                <PasswordInput
-                    id="password"
-                    name="password"
-                    required
-                    :tabindex="2"
-                    autocomplete="current-password"
-                    placeholder="Password"
-                />
+            <div class="grid gap-2" @keydown="checkCaps" @keyup="checkCaps">
+                <Label for="password">Password</Label>
+                <PasswordInput id="password" name="password" required autocomplete="current-password" placeholder="Password" />
+                <p v-if="capsLock" role="status" class="text-sm font-medium text-primary">Caps Lock is on.</p>
                 <InputError :message="errors.password" />
+                <TextLink v-if="canResetPassword" :href="request()" class="justify-self-end text-sm">Forgot your password?</TextLink>
             </div>
 
-            <div class="flex items-center justify-between">
-                <Label for="remember" class="flex items-center space-x-3">
-                    <Checkbox id="remember" name="remember" :tabindex="3" />
-                    <span>Remember me</span>
-                </Label>
-            </div>
+            <Label for="remember" class="flex items-center gap-3">
+                <Checkbox id="remember" name="remember" />
+                <span>Remember me</span>
+            </Label>
 
-            <Button
-                type="submit"
-                class="mt-4 w-full"
-                :tabindex="4"
-                :disabled="processing"
-                data-test="login-button"
-            >
+            <Button type="submit" :disabled="processing" data-test="login-button">
                 <Spinner v-if="processing" />
-                Log in
+                {{ processing ? 'Logging in…' : 'Log in' }}
             </Button>
-        </div>
-    </Form>
+        </Form>
+    </AuthShell>
 </template>
