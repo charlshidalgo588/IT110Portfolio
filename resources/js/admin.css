@@ -1,0 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap');
+
+/* Shared by Dashboard and Projects */
+.admin :is(a, button):focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.admin .panel { position: relative; border: 1px solid var(--border); border-radius: .75rem; background-color: var(--card); box-shadow: 0 12px 28px -18px rgb(0 0 0 / .35); }
+.admin .panel::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity .3s; background: radial-gradient(16rem circle at var(--x, 50%) var(--y, 50%), color-mix(in srgb, var(--primary) 13%, transparent), transparent 70%); }
+.admin .panel:hover::after { opacity: 1; }
+.admin .lift { transition: transform .2s, border-color .2s; }
+.admin .lift:hover { transform: translateY(-2px); border-color: var(--primary); }
+.admin .enter { animation: admin-enter .4s ease-out both; }
+@keyframes admin-enter { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .admin .enter { animation: none; } .admin .lift { transition: none; } }
+.admin .display { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+/* Admin pages: the same palette as the portfolio */
+html:not(.dark) body .admin {
+    --background: #f6f5f1; --foreground: #17171a; --card: #ffffff; --primary: #8c6710; --primary-foreground: #ffffff;
+    --muted: #efede6; --muted-foreground: #57554f; --accent: #f5ecd2; --accent-foreground: #4a3706; --border: #e2ded2;
+}
+html.dark body .admin { --primary: #d4af4a; --primary-foreground: #17171a; }
+
+/* Header band */
+html body .admin header.skyline {
+    --foreground: #f4f2ec; --card: #171c28; --primary: #d4af4a; --primary-foreground: #17171a;
+    --muted-foreground: #b9b6ad; --border: #333a4a;
+    color: #f4f2ec; border: 0; border-left: 5px solid #d4af4a; border-radius: 3px; padding-block: 1.75rem;
+    background: radial-gradient(40rem 20rem at 85% 0%, rgb(212 175 74 / .12), transparent 70%), #0c0c0c;
+}
+
+/* Type and shape */
+body .admin :is(h1, h2), body .admin .text-3xl, body .admin .text-2xl { font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; }
+body .admin :is(h1, section h2, dialog h2) { text-transform: uppercase; }
+body .admin h1 { font-size: 2.5rem; line-height: 1; }
+body .admin :is(.panel, section.enter, details, dialog, input, a, button, .rounded-md, .rounded-lg, .rounded-full) { border-radius: 3px; }
+
+/* Motion and feedback */
+body .admin section.panel h2::after { content: ''; display: block; width: 2.5rem; height: 3px; background: var(--primary); transform-origin: left; animation: admin-rule .8s .3s ease both; }
+@keyframes admin-rule { from { transform: scaleX(0); } }
+body .admin .panel::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 3px; z-index: 2; pointer-events: none; background: var(--primary); transform: scaleX(0); transform-origin: left; transition: transform .35s; }
+body .admin .panel:is(:hover, :focus-within)::before { transform: scaleX(1); }
+body .admin section.enter a { transition: box-shadow .2s, background-color .2s; }
+body .admin section.enter a:hover { box-shadow: inset 4px 0 0 var(--primary); }
+body .admin .bar { transition-property: all, filter; }
+body .admin button:hover .bar { filter: brightness(1.25); }
+body .admin :is(a, button).bg-primary { background-image: linear-gradient(110deg, transparent 35%, #ffffff55 50%, transparent 65%); background-size: 250% 100%; background-position: 100% 0; transition: background-position .6s, translate .2s; }
+body .admin :is(a, button).bg-primary:hover { background-position: 0 0; }
+body .admin :is(button, a):active { scale: .97; }
+
+@media (prefers-reduced-motion: reduce) {
+    body .admin section.panel h2::after { animation: none; }
+    body .admin .panel::before, body [data-sidebar='menu-button'], body .admin :is(a, button).bg-primary { transition: none; }
+}
