@@ -41,40 +41,61 @@ function logout(next: string) {
     <Head title="Log in" />
 
     <AuthShell title="Log in to your account" description="Sign in to manage your portfolio projects" :status="status">
-        <Form v-bind="store.form()" :reset-on-success="['password']" v-slot="{ errors, processing }" class="grid gap-5">
-            <div class="grid gap-2">
+        <Form v-bind="store.form()" :reset-on-success="['password']" v-slot="{ errors, processing }" class="login grid w-full min-w-0 gap-5" :class="{ shake: Object.keys(errors).length }">
+            <div class="rise grid gap-2">
                 <Label for="email">Email address</Label>
-                <Input id="email" type="email" name="email" required v-focus autocomplete="email" placeholder="email@example.com" />
+                <Input id="email" type="email" name="email" required v-focus autocomplete="email" inputmode="email" autocapitalize="none" placeholder="email@example.com" class="field" />
                 <InputError :message="errors.email" />
             </div>
 
-            <div class="grid gap-2" @keydown="checkCaps" @keyup="checkCaps">
+            <div class="rise grid gap-2" style="animation-delay: 80ms" @keydown="checkCaps" @keyup="checkCaps">
                 <Label for="password">Password</Label>
-                <PasswordInput id="password" name="password" required autocomplete="current-password" placeholder="Password" />
-                <p v-if="capsLock" role="status" class="text-sm font-medium text-primary">Caps Lock is on.</p>
+                <PasswordInput id="password" name="password" required autocomplete="current-password" placeholder="Password" class="field" />
+                <Transition name="drop">
+                    <p v-if="capsLock" role="status" class="text-sm font-medium text-primary">Caps Lock is on.</p>
+                </Transition>
                 <InputError :message="errors.password" />
-                <TextLink v-if="canResetPassword" :href="request()" class="justify-self-end text-sm">Forgot your password?</TextLink>
+                <TextLink v-if="canResetPassword" :href="request()" class="justify-self-end py-1 text-sm">Forgot your password?</TextLink>
             </div>
 
-            <Label for="remember" class="flex items-center gap-3">
+            <Label for="remember" class="rise flex min-h-11 items-center gap-3" style="animation-delay: 160ms">
                 <Checkbox id="remember" name="remember" />
                 <span>Remember me</span>
             </Label>
 
-            <Button type="submit" :disabled="processing" data-test="login-button">
+            <Button type="submit" :disabled="processing" data-test="login-button" class="submit rise h-12 w-full text-base sm:h-10 sm:text-sm" style="animation-delay: 240ms">
                 <Spinner v-if="processing" />
                 {{ processing ? 'Logging in…' : 'Log in' }}
             </Button>
         </Form>
 
-        <dialog ref="denied" aria-labelledby="denied-title" class="m-auto w-[min(24rem,92vw)] rounded-2xl border bg-card p-6 text-center text-foreground shadow-xl backdrop:bg-black/70" @cancel.prevent>
+        <dialog ref="denied" aria-labelledby="denied-title" class="denied m-auto max-h-[90dvh] w-[min(24rem,92vw)] overflow-y-auto rounded-2xl border bg-card p-6 text-center text-foreground shadow-xl backdrop:bg-black/70" @cancel.prevent>
             <p class="mx-auto flex size-12 items-center justify-center rounded-full bg-primary text-2xl font-bold text-primary-foreground" aria-hidden="true">!</p>
             <h2 id="denied-title" class="mt-4 text-xl font-bold">Access denied</h2>
             <p class="mt-2 text-sm text-muted-foreground">This account can’t manage the portfolio. Only the owner has access.</p>
             <div class="mt-5 grid gap-2">
-                <button type="button" class="rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground" @click="logout('/login')">Use another account</button>
-                <button type="button" class="rounded-lg border px-4 py-2 font-semibold hover:border-primary" @click="logout('/')">Back to portfolio</button>
+                <button type="button" class="min-h-11 rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground transition active:scale-95" @click="logout('/login')">Use another account</button>
+                <button type="button" class="min-h-11 rounded-lg border px-4 py-2 font-semibold transition hover:border-primary active:scale-95" @click="logout('/')">Back to portfolio</button>
             </div>
         </dialog>
     </AuthShell>
 </template>
+
+<style scoped>
+/* 16px text stops iPhones zooming in when a field is tapped. */
+@media (max-width: 639px) {
+    .login :deep(input:not([type='checkbox'])) { height: 3rem; font-size: 1rem; }
+}
+.rise { animation: rise .5s ease-out backwards; }
+.submit:active { scale: .97; }
+.shake { animation: shake .4s ease; }
+.denied[open] { animation: pop .3s ease-out; }
+.drop-enter-active, .drop-leave-active { transition: opacity .2s, transform .2s; }
+.drop-enter-from, .drop-leave-to { opacity: 0; transform: translateY(-6px); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pop { from { opacity: 0; transform: scale(.92); } }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) {
+    .shake, .denied[open] { animation: none; }
+}
+</style>
