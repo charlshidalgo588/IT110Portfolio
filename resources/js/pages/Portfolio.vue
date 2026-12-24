@@ -29,6 +29,7 @@ const official: Record<string, string> = {
 };
 const logo = (name: string) => official[name] ?? (logos[name] ? `https://cdn.jsdelivr.net/npm/devicon@2.16.0/icons/${logos[name]}/${logos[name]}-original.svg` : '');
 const broken = ref<string[]>([]);
+const marqueePaused = ref(false);
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // One category filter drives the dashboard and the project grid.
@@ -162,7 +163,6 @@ const built = computed(() => code.slice(0, typed.value).split('</').length - 1);
 
 function type() {
     clearInterval(typing);
-    if (reduced()) return void (typed.value = code.length);
     typed.value = 0;
     typing = window.setInterval(() => {
         typed.value = Math.min(code.length, typed.value + 2);
@@ -381,13 +381,12 @@ onMounted(() => {
         });
         skyWatcher.observe(sky.value);
     }
+    whenSeen(codeWindow.value, type);
     if (reduced()) {
-        typed.value = code.length;
         count.value = 1;
         seen.value = true;
         return;
     }
-    whenSeen(codeWindow.value, type);
     whenSeen(statsBar.value, () => {
         let start = 0;
         const tick = (now: number) => {
@@ -545,7 +544,7 @@ onBeforeUnmount(() => {
             </div>
         </nav>
 
-        <div class="marquee overflow-hidden border-b bg-card py-2" aria-hidden="true">
+        <div class="marquee overflow-hidden border-b bg-card py-2" :class="{ paused: marqueePaused }" aria-hidden="true" @click="marqueePaused = !marqueePaused">
             <div class="track flex w-max">
                 <ul v-for="n in 2" :key="n" class="flex shrink-0 gap-12 pr-12 text-sm font-semibold text-muted-foreground">
                     <li v-for="(skill, i) in [...skillGroups, ...skillGroups].flatMap((g) => g.items)" :key="i" class="flex items-center gap-2 whitespace-nowrap">
@@ -1112,13 +1111,14 @@ onBeforeUnmount(() => {
 }
 @media (min-width: 640px) { .filters { flex-wrap: wrap; } }
 @keyframes float { to { transform: translate(3rem, -2rem) scale(1.15); } }
+.marquee.paused .track { animation-play-state: paused; }
 @keyframes rise { from { opacity: 0; transform: translateY(20px); } }
 @keyframes slide { to { transform: translateX(-50%); } }
 @keyframes grow { from { transform: scaleY(0); } }
 @keyframes row-in { from { opacity: 0; transform: translateX(-10px); } }
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-    .caret, .row, .column, .rise, .track, .blob, .flow { animation: none; }
+    .caret, .row, .column, .rise, .blob, .flow { animation: none; }
     .reveal, .piece, .device, .bars-move, .about, .pop-enter-active, .pop-leave-active { transition: none; }
 }
 </style>
