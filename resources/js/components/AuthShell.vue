@@ -16,6 +16,7 @@ const official: Record<string, string> = {
 };
 const logo = (name: string) => official[name] ?? (devicon[name] ? `https://cdn.jsdelivr.net/npm/devicon@2.16.0/icons/${devicon[name]}/${devicon[name]}-original.svg` : '');
 const broken = ref<string[]>([]);
+const marqueePaused = ref(false);
 
 const code = `<h1>Data analyst</h1>
 <p>BI and web developer</p>
@@ -52,12 +53,12 @@ function toggleTheme() {
 
 <template>
     <!-- Full screen, so it covers the starter kit layout behind it. -->
-    <div class="auth fixed inset-0 z-50 flex flex-col overflow-y-auto bg-background text-foreground" @pointermove="glow">
-        <nav class="border-b bg-card">
-            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-                <Link :href="home()" class="font-bold tracking-tight">Charls Benedict Hidalgo</Link>
-                <div class="flex items-center gap-4 text-sm">
-                    <Link :href="home()" class="hover:text-primary">Back to portfolio</Link>
+    <div class="auth fixed inset-0 z-50 flex flex-col overflow-x-hidden overflow-y-auto bg-background text-foreground" @pointermove="glow">
+        <nav class="shrink-0 border-b bg-card">
+            <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+                <Link :href="home()" class="min-w-0 truncate font-bold tracking-tight">Charls Benedict Hidalgo</Link>
+                <div class="flex shrink-0 items-center gap-3 text-sm">
+                    <Link :href="home()" class="py-1 hover:text-primary"><span class="hidden sm:inline">Back to portfolio</span><span class="sm:hidden">Back</span></Link>
                     <button type="button" class="relative h-7 w-14 shrink-0 rounded-full border bg-muted hover:border-primary" aria-label="Switch between light and dark mode" title="Light / dark mode" @click="toggleTheme">
                         <span class="absolute top-0.5 left-0.5 flex size-5.5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground transition-transform duration-300 dark:translate-x-7" aria-hidden="true">
                             <span class="dark:hidden">☀</span><span class="hidden dark:inline">☾</span>
@@ -67,7 +68,7 @@ function toggleTheme() {
             </div>
         </nav>
 
-        <div class="marquee shrink-0 overflow-hidden border-b bg-card py-2" aria-hidden="true">
+        <div class="marquee shrink-0 overflow-hidden border-b bg-card py-2" :class="{ paused: marqueePaused }" aria-hidden="true" @click="marqueePaused = !marqueePaused">
             <div class="track flex w-max">
                 <ul v-for="n in 2" :key="n" class="flex shrink-0 gap-12 pr-12 text-sm font-semibold text-muted-foreground">
                     <li v-for="(tool, i) in [...tools, ...tools]" :key="i" class="flex items-center gap-2 whitespace-nowrap">
@@ -80,9 +81,10 @@ function toggleTheme() {
             </div>
         </div>
 
-        <main class="hero relative flex flex-1 shrink-0 items-center overflow-hidden px-4 py-10">
+        <!-- Grows to fill the screen but never shrinks below the card, so nothing is cut off. -->
+        <main class="hero relative flex shrink-0 grow basis-auto items-center overflow-hidden px-4 py-6 sm:py-10">
             <Constellation />
-            <div class="relative mx-auto grid w-full max-w-6xl items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
+            <div class="relative mx-auto grid w-full max-w-6xl grid-cols-1 items-center gap-10 lg:grid-cols-[1.1fr_1fr]">
                 <section class="hidden lg:block">
                     <div class="flex items-center gap-4">
                         <img src="/images/charls.png" alt="" class="size-16 rounded-full border-2 border-primary bg-white object-cover object-top p-0.5 shadow-lg" />
@@ -102,7 +104,7 @@ function toggleTheme() {
                     </figure>
                 </section>
 
-                <div class="panel card mx-auto w-full max-w-md rounded-2xl border bg-card p-6 sm:p-8">
+                <div class="panel card mx-auto w-full max-w-md rounded-2xl border bg-card p-5 sm:p-8">
                     <h1 class="text-2xl font-bold tracking-tight">{{ title }}</h1>
                     <p class="mt-1 mb-6 text-sm text-muted-foreground">{{ description }}</p>
                     <p v-if="status" role="status" class="mb-4 rounded-lg border border-green-600/40 bg-green-600/10 px-3 py-2 text-sm font-medium text-green-700 dark:text-green-400">{{ status }}</p>
@@ -111,7 +113,7 @@ function toggleTheme() {
             </div>
         </main>
 
-        <footer class="border-t bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+        <footer class="shrink-0 border-t bg-card px-4 py-4 text-center text-xs text-muted-foreground sm:py-6 sm:text-sm">
             <p>© {{ new Date().getFullYear() }} Charls Benedict Hidalgo. All rights reserved.</p>
             <p class="mt-1">Built with Laravel, Vue.js, Inertia.js and SQLite.</p>
         </footer>
@@ -123,17 +125,22 @@ function toggleTheme() {
 .hero { background: radial-gradient(60rem 30rem at 85% 0%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 70%); }
 .hero :deep(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .track { animation: slide-left 55s linear infinite; }
-.marquee:hover .track { animation-play-state: paused; }
+.marquee.paused .track { animation-play-state: paused; }
 .panel { position: relative; box-shadow: var(--shadow); }
 .panel::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity .3s; background: radial-gradient(16rem circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--primary) 14%, transparent), transparent 70%); }
-.panel:hover::after { opacity: 1; }
+@media (hover: hover) {
+    .marquee:hover .track { animation-play-state: paused; }
+    .panel:hover::after { opacity: 1; }
+}
+@media (max-width: 639px) { .track { animation-duration: 40s; } }
 .card:focus-within { border-color: var(--primary); }
 .caret { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: text-bottom; background: #d4af4a; animation: blink 1s steps(1) infinite; }
 .auth :deep([data-slot='input']) { height: 2.75rem; }
 .auth :deep(button[type='submit']) { height: 2.75rem; width: 100%; font-weight: 600; }
 @keyframes blink { 50% { opacity: 0; } }
 @keyframes slide-left { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .track, .caret { animation: none; } }
+/* The logo strip keeps moving on purpose; tap it to pause. */
+@media (prefers-reduced-motion: reduce) { .caret { animation: none; } }
 </style>
 
 <style>
