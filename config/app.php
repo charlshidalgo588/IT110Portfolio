@@ -98,7 +98,6 @@ return [
     'cipher' => 'AES-256-CBC',
 
     'key' => env('APP_KEY'),
-    'db_import_token' => env('DB_IMPORT_TOKEN'),
 
     'previous_keys' => [
         ...array_filter(
