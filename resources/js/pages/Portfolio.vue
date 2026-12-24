@@ -115,17 +115,40 @@ function toggleTheme() {
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('theme-switching')));
 }
 
-// Fade sections in the first time they scroll into view.
-const vReveal: Directive<HTMLElement> = {
-    mounted(el) {
+// Fade items in the first time they scroll into view. The value is an optional delay in ms.
+const vReveal: Directive<HTMLElement, number | undefined> = {
+    mounted(el, { value = 0 }) {
         if (reduced()) return;
         const observer = new IntersectionObserver(([entry]) => {
             if (!entry.isIntersecting) return;
-            el.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'ease-out' });
+            el.animate([{ opacity: 0, transform: 'translateY(24px) scale(0.97)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: value, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' });
             observer.disconnect();
         });
         observer.observe(el);
     },
+};
+
+// On phones, keep a walkthrough box at its tallest height so autoplay does not make the page jump.
+const steady = new WeakMap<HTMLElement, ResizeObserver>();
+const vSteady: Directive<HTMLElement> = {
+    mounted(el) {
+        let width = 0;
+        let tallest = 0;
+        const observer = new ResizeObserver(() => {
+            if (el.offsetWidth !== width) {
+                width = el.offsetWidth;
+                tallest = 0;
+                el.style.minHeight = '';
+            }
+            if (window.innerWidth < 768 && el.offsetHeight > tallest) {
+                tallest = el.offsetHeight;
+                el.style.minHeight = `${tallest}px`;
+            }
+        });
+        observer.observe(el);
+        steady.set(el, observer);
+    },
+    unmounted: (el) => steady.get(el)?.disconnect(),
 };
 
 // Code that types itself, with a preview that builds line by line.
@@ -193,7 +216,7 @@ function fitSky() {
     cancelAnimationFrame(skyFrame);
     canvas.width = canvas.clientWidth;
     canvas.height = canvas.clientHeight;
-    dots = Array.from({ length: Math.min(40, Math.round(canvas.width / 30)) }, () => ({
+    dots = Array.from({ length: Math.min(40, Math.max(22, Math.round((canvas.width * canvas.height) / 18000))) }, () => ({
         x: Math.random() * canvas.width, y: Math.random() * canvas.height,
         vx: (Math.random() - 0.5) * 0.4, vy: (Math.random() - 0.5) * 0.4,
     }));
@@ -213,6 +236,11 @@ function glow(e: PointerEvent) {
     const box = card.getBoundingClientRect();
     card.style.setProperty('--mx', `${e.clientX - box.left}px`);
     card.style.setProperty('--my', `${e.clientY - box.top}px`);
+    // Touch screens have no hover, so light the card for a moment after a tap.
+    if (e.type === 'pointerdown' && e.pointerType !== 'mouse') {
+        card.classList.add('touched');
+        window.setTimeout(() => card.classList.remove('touched'), 700);
+    }
 }
 
 // Small demos visitors can play with.
@@ -300,7 +328,22 @@ const progressBar = ref<HTMLElement>();
 const showTop = ref(false);
 let scrollFrame = 0;
 const count = ref(0);
-const dataSection = ref<HTMLElement>();
+const analysisPanel = ref<HTMLElement>();
+const chartBox = ref<HTMLElement>();
+const codeWindow = ref<HTMLElement>();
+const statsBar = ref<HTMLElement>();
+const entrances: IntersectionObserver[] = [];
+// Run an animation only when its element is actually on screen.
+function whenSeen(el: HTMLElement | undefined, run: () => void) {
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        run();
+    }, { rootMargin: '0px 0px -10% 0px' });
+    observer.observe(el);
+    entrances.push(observer);
+}
 let typing = 0;
 let demo = 0;
 let countFrame = 0;
@@ -322,11 +365,11 @@ onMounted(() => {
     watcher = new IntersectionObserver(([entry]) => {
         clearInterval(demo);
         if (!entry.isIntersecting) return;
-        seen.value = true;
         if (reduced()) playing.value = false;
         else demo = window.setInterval(() => playing.value && (step.value = (step.value + 1) % steps.length), 6000);
-    }, { threshold: 0.1 });
-    if (dataSection.value) watcher.observe(dataSection.value);
+    });
+    if (analysisPanel.value) watcher.observe(analysisPanel.value);
+    whenSeen(chartBox.value, () => (seen.value = true));
 
     if (sky.value) {
         resizer = new ResizeObserver(fitSky);
@@ -341,15 +384,19 @@ onMounted(() => {
     if (reduced()) {
         typed.value = code.length;
         count.value = 1;
+        seen.value = true;
         return;
     }
-    type();
-    const start = performance.now();
-    const tick = (now: number) => {
-        count.value = Math.min(1, Math.max(0, (now - start) / 1200));
-        if (count.value < 1) countFrame = requestAnimationFrame(tick);
-    };
-    countFrame = requestAnimationFrame(tick);
+    whenSeen(codeWindow.value, type);
+    whenSeen(statsBar.value, () => {
+        let start = 0;
+        const tick = (now: number) => {
+            start ||= now;
+            count.value = Math.min(1, (now - start) / 1200);
+            if (count.value < 1) countFrame = requestAnimationFrame(tick);
+        };
+        countFrame = requestAnimationFrame(tick);
+    });
 });
 onBeforeUnmount(() => {
     window.removeEventListener('scroll', onScroll);
@@ -361,6 +408,7 @@ onBeforeUnmount(() => {
     skyWatcher?.disconnect();
     resizer?.disconnect();
     watcher?.disconnect();
+    entrances.forEach((o) => o.disconnect());
 });
 
 // Web development walkthrough: one sample task app, shared by every step.
@@ -404,7 +452,7 @@ onMounted(() => {
     webWatcher = new IntersectionObserver(([entry]) => {
         clearInterval(webTimer);
         if (entry.isIntersecting) webTimer = window.setInterval(() => webPlaying.value && (webStep.value = (webStep.value + 1) % webSteps.length), 8000);
-    }, { threshold: 0.1 });
+    });
     if (webPanel.value) webWatcher.observe(webPanel.value);
 });
 onBeforeUnmount(() => {
@@ -465,7 +513,7 @@ onMounted(() => {
     pmWatcher = new IntersectionObserver(([entry]) => {
         clearInterval(pmTimer);
         if (entry.isIntersecting) pmTimer = window.setInterval(() => pmPlaying.value && (pmStep.value = (pmStep.value + 1) % pmSteps.length), 7000);
-    }, { threshold: 0.1 });
+    });
     if (pmPanel.value) pmWatcher.observe(pmPanel.value);
 });
 onBeforeUnmount(() => {
@@ -477,13 +525,15 @@ onBeforeUnmount(() => {
 <template>
     <Head title="Charls Benedict Hidalgo | Data Analyst, BI and Web Developer" />
 
-    <div class="page min-h-screen bg-background text-foreground" @pointermove="glow">
+    <div class="page min-h-screen bg-background text-foreground" @pointermove="glow" @pointerdown="glow">
         <nav class="sticky top-0 z-20 border-b bg-card">
             <div class="absolute bottom-0 left-0 h-0.5 w-full origin-left bg-primary" ref="progressBar" style="transform: scaleX(0)" aria-hidden="true" />
-            <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
-                <a href="#top" class="font-bold tracking-tight">Charls Benedict Hidalgo</a>
-                <div class="flex w-full flex-wrap items-center justify-between gap-x-2 whitespace-nowrap text-[0.8rem] sm:w-auto sm:justify-end sm:gap-x-4 sm:text-sm">
-                    <a v-for="s in sections" :key="s" :href="s === 'about' ? '#top' : `#${s}`" :aria-current="current === s ? 'true' : undefined" class="navlink hover:text-primary" @mouseenter="spotlight = s === 'about'" @mouseleave="spotlight = false" @focus="spotlight = s === 'about'" @blur="spotlight = false">{{ sectionNames[s] }}</a>
+            <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-4 pt-2 sm:py-3">
+                <a href="#top" class="mr-auto min-w-0 truncate font-bold tracking-tight">Charls Benedict Hidalgo</a>
+                <div class="order-3 grid w-full grid-cols-5 whitespace-nowrap text-center text-xs sm:order-2 sm:flex sm:w-auto sm:gap-x-4 sm:text-sm">
+                    <a v-for="s in sections" :key="s" :href="s === 'about' ? '#top' : `#${s}`" :aria-current="current === s ? 'true' : undefined" class="navlink py-2.5 hover:text-primary sm:py-0" @mouseenter="spotlight = s === 'about'" @mouseleave="spotlight = false" @focus="spotlight = s === 'about'" @blur="spotlight = false">{{ sectionNames[s] }}</a>
+                </div>
+                <div class="order-2 flex items-center gap-3 text-sm sm:order-3">
                     <button type="button" class="relative h-7 w-14 shrink-0 rounded-full border bg-muted hover:border-primary" aria-label="Switch between light and dark mode" title="Light / dark mode" @click="toggleTheme">
                         <span class="absolute top-0.5 left-0.5 flex size-5.5 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-300 dark:translate-x-7">
                             <svg class="size-3.5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></svg>
@@ -506,11 +556,11 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
-        <header id="top" class="hero relative overflow-hidden border-b" @pointermove="movePointer" @pointerleave="pointer.x = pointer.y = -999">
+        <header id="top" class="hero relative overflow-hidden border-b" @pointermove="movePointer" @pointerdown="movePointer" @pointerleave="pointer.x = pointer.y = -999">
             <canvas ref="sky" class="pointer-events-none absolute inset-0 h-full w-full text-primary" aria-hidden="true" />
             <div class="blob -left-24 top-10" aria-hidden="true" />
             <div class="blob -right-24 bottom-0" style="animation-delay: -8s" aria-hidden="true" />
-            <div class="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-4 lg:grid-cols-[1.1fr_1fr]">
+            <div class="relative mx-auto grid max-w-6xl grid-cols-1 items-center gap-6 px-4 py-6 lg:gap-x-10 lg:gap-y-0 lg:py-4 lg:grid-cols-[1.1fr_1fr]">
                 <div class="rise">
                     <div class="flex items-center gap-4">
                         <img src="/images/charls.png" alt="Charls Benedict Hidalgo" width="198" height="215" class="size-16 shrink-0 rounded-full border-2 border-primary bg-white object-cover object-top p-0.5 shadow-lg" />
@@ -522,22 +572,13 @@ onBeforeUnmount(() => {
                     <h1 class="mt-3 text-4xl font-bold tracking-tight md:text-5xl">Data Analyst</h1>
                     <p class="mt-1 text-lg font-semibold text-primary">Business intelligence, web development and project management</p>
                     <p class="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">BS in Information Systems graduate, bridging business and technology. I turn raw data into clear insights, build reliable systems that streamline operations, and manage projects with clear scope, visible progress and early risk tracking.</p>
-                    <div class="mt-3 flex flex-wrap gap-3">
+                    <div class="mt-4 grid grid-cols-2 gap-3 text-center sm:flex sm:flex-wrap">
                         <a href="#projects" class="rounded-lg bg-primary px-5 py-2 font-semibold text-primary-foreground transition hover:-translate-y-0.5">View projects</a>
                         <a href="#skills" class="rounded-lg border bg-card px-5 py-2 font-semibold transition hover:-translate-y-0.5 hover:border-primary">My skills</a>
                     </div>
-                    <div id="about" class="about mt-4 max-w-xl" :class="{ lit: spotlight }">
-                        <h2 class="font-bold text-primary">About me</h2>
-                        <dl class="mt-2 divide-y border-l-2 border-primary pl-3">
-                            <div v-for="item in aboutItems" :key="item.title" class="grid gap-x-3 py-2 sm:grid-cols-[9rem_1fr]">
-                                <dt class="text-sm font-bold">{{ item.title }}</dt>
-                                <dd><p class="text-sm leading-5 text-muted-foreground">{{ item.text }}</p></dd>
-                            </div>
-                        </dl>
-                    </div>
                 </div>
 
-                <figure class="panel rise w-full min-w-0 max-w-md justify-self-center overflow-hidden lg:justify-self-end rounded-2xl border bg-card" style="animation-delay: 150ms">
+                <figure ref="codeWindow" class="panel rise w-full lg:col-start-2 lg:row-span-2 lg:row-start-1 min-w-0 max-w-md justify-self-center overflow-hidden lg:justify-self-end rounded-2xl border bg-card" style="animation-delay: 150ms">
                     <figcaption class="flex items-center gap-1.5 bg-[#11151f] px-4 py-3 text-xs text-white/60">
                         <span v-for="n in 3" :key="n" class="size-2.5 rounded-full bg-white/20" />
                         <span class="ml-2 mr-auto">Portfolio.vue</span>
@@ -554,11 +595,21 @@ onBeforeUnmount(() => {
                         </div>
                     </div>
                 </figure>
+
+                    <div id="about" class="about max-w-xl lg:col-start-1 lg:mt-4" :class="{ lit: spotlight }">
+                        <h2 class="font-bold text-primary">About me</h2>
+                        <dl class="mt-2 divide-y border-l-2 border-primary pl-3">
+                            <div v-for="item in aboutItems" :key="item.title" class="grid gap-x-3 py-2 sm:grid-cols-[9rem_1fr]">
+                                <dt class="text-sm font-bold">{{ item.title }}</dt>
+                                <dd><p class="text-sm leading-5 text-muted-foreground">{{ item.text }}</p></dd>
+                            </div>
+                        </dl>
+                    </div>
             </div>
         </header>
 
 
-        <dl class="border-b bg-card">
+        <dl ref="statsBar" class="border-b bg-card">
             <div class="mx-auto grid max-w-6xl grid-cols-3 divide-x px-4">
                 <div v-for="s in stats" :key="s.label" class="flex flex-col-reverse items-center py-5">
                     <dt class="text-sm text-muted-foreground">{{ s.label }}</dt>
@@ -567,11 +618,11 @@ onBeforeUnmount(() => {
             </div>
         </dl>
 
-        <main class="mx-auto max-w-6xl space-y-16 px-4 py-14">
-            <section v-reveal>
+        <main class="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:space-y-16 sm:py-14">
+            <section>
                 <h2 class="text-2xl font-bold tracking-tight">What I do</h2>
-                <div class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    <article class="panel rounded-xl border bg-card p-5">
+                <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    <article v-reveal class="panel rounded-xl border bg-card p-5">
                         <TransitionGroup name="bars" tag="div" class="flex h-28 items-end gap-3 rounded-lg bg-muted p-3">
                             <div v-for="bar in bars" :key="bar.id" class="flex-1 rounded-t bg-primary text-center text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-70" :style="{ height: `${bar.value}%` }">{{ bar.value }}</div>
                         </TransitionGroup>
@@ -585,7 +636,7 @@ onBeforeUnmount(() => {
                             <button type="button" class="chip" @click="showStep(3)">Power BI</button>
                         </div>
                     </article>
-                    <article class="panel rounded-xl border bg-card p-5">
+                    <article v-reveal class="panel rounded-xl border bg-card p-5">
                         <div class="flex h-28 justify-center rounded-lg bg-muted p-3" aria-hidden="true">
                             <div :style="{ width: device.width }" class="device flex flex-col gap-2 overflow-hidden rounded-md border bg-card p-2">
                                 <span class="h-3 shrink-0 rounded bg-primary" />
@@ -600,7 +651,7 @@ onBeforeUnmount(() => {
                         <h3 class="mt-4 text-lg font-bold">Web development</h3>
                         <p class="mt-1 text-muted-foreground">Spend less time on manual work with a web app shaped around how you operate, built with Laravel, Vue.js and PHP.</p>
                     </article>
-                    <article class="panel rounded-xl border bg-card p-5">
+                    <article v-reveal class="panel rounded-xl border bg-card p-5">
                         <div class="grid h-28 grid-cols-3 gap-2 rounded-lg bg-muted p-3" aria-hidden="true">
                             <div v-for="(n, i) in [3, 2, 1]" :key="i" class="space-y-2">
                                 <span v-for="c in n" :key="c" class="block h-5 rounded border bg-card" :class="i === 2 ? 'border-primary' : ''" />
@@ -615,7 +666,7 @@ onBeforeUnmount(() => {
 
             <section id="projects">
                 <h2 class="text-2xl font-bold tracking-tight">Projects</h2>
-                <div v-if="projects.length" class="mt-4 flex flex-wrap gap-2">
+                <div v-if="projects.length" class="filters mt-4 flex gap-2">
                     <button v-for="c in categories" :key="c" type="button" :aria-pressed="selected === c" class="chip" @click="selected = c">{{ c }}</button>
                 </div>
                 <p v-else class="mt-6 rounded-xl border bg-card p-8 text-center text-muted-foreground">No projects available yet.</p>
@@ -635,13 +686,13 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
-            <section id="skills" v-reveal>
+            <section id="skills">
                 <h2 class="text-2xl font-bold tracking-tight">Skills</h2>
-                <div class="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    <div v-for="group in skillGroups" :key="group.title" class="panel rounded-xl border bg-card p-5">
+                <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    <div v-for="group in skillGroups" :key="group.title" v-reveal class="panel rounded-xl border bg-card p-5">
                         <h3 class="font-semibold">{{ group.title }}</h3>
                         <ul class="mt-4 grid grid-cols-3 gap-2">
-                            <li v-for="skill in group.items" :key="skill" class="flex flex-col items-center gap-2 rounded-lg border p-3 text-center text-xs font-medium transition hover:-translate-y-1 hover:border-primary">
+                            <li v-for="(skill, i) in group.items" :key="skill" v-reveal="(i % 3) * 90" class="flex flex-col items-center gap-2 rounded-lg border p-3 text-center text-xs font-medium transition hover:-translate-y-1 hover:border-primary">
                                 <span class="flex size-9 items-center justify-center rounded-md bg-white" aria-hidden="true">
                                     <img v-if="logo(skill) && !broken.includes(skill)" :src="logo(skill)" alt="" class="size-6 object-contain" loading="lazy" @error="broken.push(skill)" />
                                     <span v-else class="text-xs font-bold text-neutral-700">{{ letters[skill] }}</span>
@@ -653,17 +704,17 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
-            <section id="data" ref="dataSection">
+            <section id="data">
                 <h2 class="text-2xl font-bold tracking-tight">Portfolio insights</h2>
                 <p class="mt-2 text-muted-foreground">Live figures from my projects. Pick a category to filter the charts and the project list.</p>
 
-                <div class="mt-5 flex flex-wrap gap-2">
+                <div class="filters mt-5 flex gap-2">
                     <button v-for="c in categories" :key="c" type="button" :aria-pressed="selected === c" class="chip" @click="selected = c">{{ c }}</button>
                 </div>
 
                 <p v-if="!projects.length" class="panel mt-4 rounded-xl border bg-card p-8 text-center text-muted-foreground">Charts appear once projects are added.</p>
                 <div v-else class="mt-4 grid gap-4 lg:grid-cols-3">
-                    <figure class="panel min-w-0 rounded-xl border bg-card p-5 lg:col-span-2">
+                    <figure ref="chartBox" class="panel min-w-0 rounded-xl border bg-card p-4 sm:p-5 lg:col-span-2">
                         <figcaption class="flex flex-wrap items-start justify-between gap-2">
                             <span class="font-semibold">Project growth</span>
                             <span class="text-sm tabular-nums text-muted-foreground" aria-live="polite">{{ readout?.label }}: {{ readout?.added }} added, {{ readout?.total }} total</span>
@@ -698,7 +749,7 @@ onBeforeUnmount(() => {
                                     </div>
                                 </div>
                                 <div class="mt-2 flex text-center text-xs text-muted-foreground" aria-hidden="true">
-                                    <span v-for="(p, i) in points" :key="p.label" class="flex-1 whitespace-nowrap" :class="(points.length - 1 - i) % 2 ? 'invisible md:visible' : ''">{{ p.label }}</span>
+                                    <span v-for="(p, i) in points" :key="p.label" class="flex min-w-0 flex-1 justify-center whitespace-nowrap" :class="[(points.length - 1 - i) % 3 ? 'max-sm:invisible' : '', (points.length - 1 - i) % 2 ? 'sm:max-md:invisible' : '']">{{ p.label }}</span>
                                 </div>
                             </div>
                         </div>
@@ -730,16 +781,16 @@ onBeforeUnmount(() => {
 
                 <h3 id="process" class="mt-12 text-xl font-bold">How I analyze data</h3>
                 <p class="mt-1 text-muted-foreground">A shop owner asks, “Are we selling more?” Here is how I find the answer, using sample sales data.</p>
-                <div class="panel mt-4 overflow-hidden rounded-xl border bg-card">
-                    <div class="flex items-center gap-2 border-b p-3">
-                        <div class="grid flex-1 grid-cols-4 gap-1 sm:gap-2">
-                            <button v-for="(item, i) in steps" :key="item.name" type="button" :aria-pressed="step === i" class="min-w-0 break-words text-left text-[0.65rem] font-semibold sm:text-sm" :class="step >= i ? 'text-foreground' : 'text-muted-foreground'" @click="pickStep(i)">
+                <div ref="analysisPanel" class="panel mt-4 overflow-hidden rounded-xl border bg-card">
+                    <div class="flex flex-wrap items-center gap-2 border-b p-3 sm:flex-nowrap">
+                        <div class="grid w-full grid-cols-4 gap-1 sm:w-auto sm:flex-1 sm:gap-2">
+                            <button v-for="(item, i) in steps" :key="item.name" type="button" :aria-pressed="step === i" class="min-w-0 break-words text-left text-[0.7rem] font-semibold sm:text-sm" :class="step >= i ? 'text-foreground' : 'text-muted-foreground'" @click="pickStep(i)">
                                 <span class="mb-2 block h-1.5 rounded transition-colors duration-500" :class="step >= i ? 'bg-primary' : 'bg-muted'" />
                                 {{ item.name }}
                                 <span class="hidden text-[0.7rem] font-normal text-muted-foreground sm:block">{{ item.tool }}</span>
                             </button>
                         </div>
-                        <button type="button" class="rounded-md border px-3 py-1.5 text-xs" @click="playing = !playing">{{ playing ? 'Pause' : 'Play' }}</button>
+                        <button type="button" class="ml-auto rounded-md border px-4 py-2 text-xs sm:ml-0 sm:px-3 sm:py-1.5" @click="playing = !playing">{{ playing ? 'Pause' : 'Play' }}</button>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 border-b px-4 py-2 text-sm">
                         <span class="flex size-7 items-center justify-center rounded bg-white">
@@ -750,9 +801,9 @@ onBeforeUnmount(() => {
                         <span class="text-muted-foreground">{{ steps[step].file }}</span>
                         <p class="min-w-0 w-full"><span class="block font-semibold">{{ steps[step].relate }}</span><span class="text-muted-foreground">{{ steps[step].note }}</span></p>
                     </div>
-                    <div class="min-h-96 p-4">
-                        <div v-if="step === 0 || step === 2" class="grid gap-4 md:grid-cols-2">
-                            <pre class="overflow-x-auto rounded-lg bg-[#11151f] p-4 text-sm leading-6 text-[#d7deeb]"><code>{{ steps[step].code }}</code></pre>
+                    <div v-steady class="min-h-96 p-3 sm:p-4">
+                        <div v-if="step === 0 || step === 2" class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <pre class="codebox min-w-0 overflow-x-auto rounded-lg bg-[#11151f] p-4 text-sm leading-6 text-[#d7deeb]"><code>{{ steps[step].code }}</code></pre>
                             <div class="min-w-0 overflow-x-auto rounded-lg border">
                                 <table :key="step" class="w-full text-left text-sm tabular-nums">
                                     <thead class="bg-muted">
@@ -828,7 +879,7 @@ onBeforeUnmount(() => {
                         <button v-for="(q, i) in queries" :key="q.name" type="button" :aria-pressed="query === i" class="chip" @click="query = i">{{ q.name }}</button>
                     </div>
                     <div class="grid md:grid-cols-2">
-                        <pre class="overflow-x-auto bg-[#11151f] p-4 text-sm leading-6 text-[#d7deeb]"><code>{{ queries[query].sql }}</code></pre>
+                        <pre class="codebox min-w-0 overflow-x-auto bg-[#11151f] p-4 text-sm leading-6 text-[#d7deeb]"><code>{{ queries[query].sql }}</code></pre>
                         <div class="overflow-x-auto p-4">
                             <table class="w-full text-left text-sm">
                                 <thead>
@@ -848,22 +899,22 @@ onBeforeUnmount(() => {
                 <h3 class="mt-12 text-xl font-bold">How I develop web applications</h3>
                 <p class="mt-1 text-muted-foreground">The same shop says, “We keep forgetting what to restock.” Here is how I build them a simple list.</p>
                 <div ref="webPanel" class="panel mt-4 overflow-hidden rounded-xl border bg-card">
-                    <div class="flex items-center gap-2 border-b p-3">
-                        <div class="grid flex-1 grid-cols-5 gap-1 sm:gap-2">
-                            <button v-for="(item, i) in webSteps" :key="item.name" type="button" :aria-pressed="webStep === i" class="min-w-0 break-words text-left text-[0.65rem] font-semibold sm:text-sm" :class="webStep >= i ? 'text-foreground' : 'text-muted-foreground'" @click="pickWebStep(i)">
+                    <div class="flex flex-wrap items-center gap-2 border-b p-3 sm:flex-nowrap">
+                        <div class="grid w-full grid-cols-5 gap-1 sm:w-auto sm:flex-1 sm:gap-2">
+                            <button v-for="(item, i) in webSteps" :key="item.name" type="button" :aria-pressed="webStep === i" class="min-w-0 break-words text-left text-[0.7rem] font-semibold sm:text-sm" :class="webStep >= i ? 'text-foreground' : 'text-muted-foreground'" @click="pickWebStep(i)">
                                 <span class="mb-2 block h-1.5 rounded transition-colors duration-500" :class="webStep >= i ? 'bg-primary' : 'bg-muted'" />
                                 {{ item.name }}
                                 <span class="hidden text-[0.7rem] font-normal text-muted-foreground sm:block">{{ item.tool }}</span>
                             </button>
                         </div>
-                        <button type="button" class="rounded-md border px-3 py-1.5 text-xs" @click="webPlaying = !webPlaying">{{ webPlaying ? 'Pause' : 'Play' }}</button>
+                        <button type="button" class="ml-auto rounded-md border px-4 py-2 text-xs sm:ml-0 sm:px-3 sm:py-1.5" @click="webPlaying = !webPlaying">{{ webPlaying ? 'Pause' : 'Play' }}</button>
                     </div>
                     <div class="flex items-center gap-2 border-b px-4 py-2 text-sm">
                         <span class="flex size-7 shrink-0 items-center justify-center rounded bg-white"><img :src="logo(webSteps[webStep].tool)" alt="" class="size-5 object-contain" /></span>
                         <p class="min-w-0"><span class="block font-semibold">{{ webSteps[webStep].relate }}</span><span class="text-muted-foreground">{{ webSteps[webStep].note }}</span></p>
                     </div>
-                    <div class="min-h-96 p-4">
-                        <div v-if="webStep === 0" class="grid gap-4 md:grid-cols-2">
+                    <div v-steady class="min-h-96 p-3 sm:p-4">
+                        <div v-if="webStep === 0" class="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div class="min-w-0 text-sm">
                                 <p class="font-semibold">The request: “We need one list of what to restock.”</p>
                                 <p class="mt-3 text-muted-foreground">It is finished when:</p>
@@ -886,8 +937,8 @@ onBeforeUnmount(() => {
                                 <p class="mt-2 text-center text-xs text-muted-foreground">Early sketch of the screen</p>
                             </div>
                         </div>
-                        <div v-else class="grid gap-4 md:grid-cols-2">
-                            <pre class="overflow-x-auto rounded-lg bg-[#11151f] p-4 text-sm leading-6 text-[#d7deeb]"><code>{{ webSteps[webStep].code }}</code></pre>
+                        <div v-else class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                            <pre class="codebox min-w-0 overflow-x-auto rounded-lg bg-[#11151f] p-4 text-sm leading-6 text-[#d7deeb]"><code>{{ webSteps[webStep].code }}</code></pre>
                             <div v-if="webStep === 1" class="min-w-0 overflow-x-auto rounded-lg border">
                                 <table class="w-full text-left text-sm">
                                     <thead class="bg-muted"><tr><th class="px-3 py-1.5">id</th><th>title</th><th class="px-3">done</th></tr></thead>
@@ -918,7 +969,7 @@ onBeforeUnmount(() => {
                             </div>
                             <div v-else class="min-w-0 rounded-lg bg-muted p-3">
                                 <div class="flex gap-2">
-                                    <input v-model="newTask" maxlength="60" aria-label="New task" placeholder="Type a task" class="min-w-0 flex-1 rounded-md border bg-card px-3 py-1.5 text-sm" @focus="webPlaying = false" @keyup.enter="addTask" />
+                                    <input v-model="newTask" maxlength="60" aria-label="New task" placeholder="Type a task" class="min-w-0 flex-1 rounded-md border bg-card px-3 py-1.5 text-base sm:text-sm" @focus="webPlaying = false" @keyup.enter="addTask" />
                                     <button type="button" class="chip bg-card" @click="addTask">Add</button>
                                 </div>
                                 <p v-if="taskError" class="mt-2 text-sm text-destructive" role="alert">{{ taskError }}</p>
@@ -936,21 +987,21 @@ onBeforeUnmount(() => {
                 <h3 id="manage" class="mt-12 text-xl font-bold">How I manage projects</h3>
                 <p class="mt-1 text-muted-foreground">The shop owner asks, “When will it be ready?” Here is how I keep the work on track, using a sample plan.</p>
                 <div ref="pmPanel" class="panel mt-4 overflow-hidden rounded-xl border bg-card">
-                    <div class="flex items-center gap-2 border-b p-3">
-                        <div class="grid flex-1 grid-cols-5 gap-1 sm:gap-2">
-                            <button v-for="(item, i) in pmSteps" :key="item.name" type="button" :aria-pressed="pmStep === i" class="min-w-0 break-words text-left text-[0.65rem] font-semibold sm:text-sm" :class="pmStep >= i ? 'text-foreground' : 'text-muted-foreground'" @click="pickPmStep(i)">
+                    <div class="flex flex-wrap items-center gap-2 border-b p-3 sm:flex-nowrap">
+                        <div class="grid w-full grid-cols-5 gap-1 sm:w-auto sm:flex-1 sm:gap-2">
+                            <button v-for="(item, i) in pmSteps" :key="item.name" type="button" :aria-pressed="pmStep === i" class="min-w-0 break-words text-left text-[0.7rem] font-semibold sm:text-sm" :class="pmStep >= i ? 'text-foreground' : 'text-muted-foreground'" @click="pickPmStep(i)">
                                 <span class="mb-2 block h-1.5 rounded transition-colors duration-500" :class="pmStep >= i ? 'bg-primary' : 'bg-muted'" />
                                 {{ item.name }}
                                 <span class="hidden text-[0.7rem] font-normal text-muted-foreground sm:block">{{ item.output }}</span>
                             </button>
                         </div>
-                        <button type="button" class="rounded-md border px-3 py-1.5 text-xs" @click="pmPlaying = !pmPlaying">{{ pmPlaying ? 'Pause' : 'Play' }}</button>
+                        <button type="button" class="ml-auto rounded-md border px-4 py-2 text-xs sm:ml-0 sm:px-3 sm:py-1.5" @click="pmPlaying = !pmPlaying">{{ pmPlaying ? 'Pause' : 'Play' }}</button>
                     </div>
                     <div class="flex items-center gap-2 border-b px-4 py-2 text-sm">
                         <span class="flex size-7 shrink-0 items-center justify-center rounded bg-white"><img :src="logo(pmSteps[pmStep].tool)" :alt="pmSteps[pmStep].tool" :title="pmSteps[pmStep].tool" class="size-5 object-contain" /></span>
                         <p class="min-w-0"><span class="block font-semibold">{{ pmSteps[pmStep].relate }}</span><span class="text-muted-foreground">{{ pmSteps[pmStep].note }}</span></p>
                     </div>
-                    <div class="min-h-96 p-4">
+                    <div v-steady class="min-h-96 p-3 sm:p-4">
                         <dl v-if="pmStep === 0" class="grid gap-3 sm:grid-cols-2">
                             <div v-for="(c, i) in charter" :key="c.label" class="row rounded-lg border p-4" :style="{ animationDelay: `${i * 120}ms` }">
                                 <dt class="text-xs text-muted-foreground">{{ c.label }}</dt>
@@ -999,7 +1050,9 @@ onBeforeUnmount(() => {
             </div>
         </dialog>
 
-        <a v-show="showTop" href="#top" class="fixed right-4 bottom-4 z-10 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-lg">Back to top</a>
+        <Transition name="pop">
+            <a v-show="showTop" href="#top" aria-label="Back to top" class="to-top fixed right-4 z-10 flex size-11 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground shadow-lg sm:size-auto sm:px-4 sm:py-2"><span class="sm:hidden" aria-hidden="true">↑</span><span class="hidden sm:inline">Back to top</span></a>
+        </Transition>
 
         <AccessDeniedDialog />
 
@@ -1021,14 +1074,13 @@ onBeforeUnmount(() => {
 .blob { position: absolute; width: 22rem; height: 22rem; border-radius: 999px; background: radial-gradient(closest-side, var(--primary), transparent); opacity: .14; }
 .rise { animation: rise .7s ease-out both; }
 .track { animation: slide 55s linear infinite; }
-.marquee:hover .track { animation-play-state: paused; }
+@media (hover: hover) { .marquee:hover .track { animation-play-state: paused; } .panel:hover::after { opacity: 1; } .chip:hover { border-color: var(--primary); } }
 .device { transition: width .6s ease; }
 .bars-move { transition: transform .6s ease; }
 .panel { position: relative; box-shadow: var(--shadow); }
 .panel::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; opacity: 0; transition: opacity .3s; background: radial-gradient(16rem circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--primary) 14%, transparent), transparent 70%); }
-.panel:hover::after { opacity: 1; }
+.panel.touched::after { opacity: 1; }
 .chip { border: 1px solid var(--border); border-radius: 999px; padding: .45rem 1rem; font-size: .875rem; }
-.chip:hover { border-color: var(--primary); }
 .chip[aria-pressed='true'] { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
 .reveal { clip-path: inset(-8px 100% -8px -8px); transition: clip-path 1.4s ease-out; }
 .reveal.on { clip-path: inset(-8px); }
@@ -1044,6 +1096,22 @@ onBeforeUnmount(() => {
 .bad { background: color-mix(in srgb, var(--destructive) 16%, transparent); color: var(--destructive); }
 .good { color: var(--primary); font-weight: 600; }
 .caret { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: text-bottom; background: #d4af4a; animation: blink 1s steps(1) infinite; }
+.page { overflow-x: clip; }
+.blob { animation: float 16s ease-in-out infinite alternate; }
+.to-top { bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); }
+.pop-enter-active, .pop-leave-active { transition: opacity .25s, transform .25s; }
+.pop-enter-from, .pop-leave-to { opacity: 0; transform: translateY(12px) scale(.8); }
+.page :is(button, a):active { scale: .96; }
+@media (max-width: 639px) {
+    .navlink[aria-current] { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+    .filters { overflow-x: auto; margin-inline: -1rem; padding: 2px 1rem; scrollbar-width: none; }
+    .filters > * { flex-shrink: 0; }
+    .chip { min-height: 2.5rem; }
+    .codebox { font-size: .75rem; }
+    .track { animation-duration: 40s; }
+}
+@media (min-width: 640px) { .filters { flex-wrap: wrap; } }
+@keyframes float { to { transform: translate(3rem, -2rem) scale(1.15); } }
 @keyframes rise { from { opacity: 0; transform: translateY(20px); } }
 @keyframes slide { to { transform: translateX(-50%); } }
 @keyframes grow { from { transform: scaleY(0); } }
@@ -1051,7 +1119,7 @@ onBeforeUnmount(() => {
 @keyframes blink { 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
     .caret, .row, .column, .rise, .track, .blob, .flow { animation: none; }
-    .reveal, .piece, .device, .bars-move, .about { transition: none; }
+    .reveal, .piece, .device, .bars-move, .about, .pop-enter-active, .pop-leave-active { transition: none; }
 }
 </style>
 <style>
