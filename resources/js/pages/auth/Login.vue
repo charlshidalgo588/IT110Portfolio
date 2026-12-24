@@ -41,32 +41,34 @@ function logout(next: string) {
     <Head title="Log in" />
 
     <AuthShell title="Log in to your account" description="Sign in to manage your portfolio projects" :status="status">
-        <Form v-bind="store.form()" :reset-on-success="['password']" v-slot="{ errors, processing }" class="login grid w-full min-w-0 gap-5" :class="{ shake: Object.keys(errors).length }">
-            <div class="rise grid gap-2">
-                <Label for="email">Email address</Label>
-                <Input id="email" type="email" name="email" required v-focus autocomplete="email" inputmode="email" autocapitalize="none" placeholder="email@example.com" class="field" />
-                <InputError :message="errors.email" />
+        <Form v-bind="store.form()" :reset-on-success="['password']" v-slot="{ errors, processing }" class="login w-full min-w-0">
+            <div class="grid gap-5" :class="{ shake: Object.keys(errors).length }">
+                <div class="rise grid gap-2">
+                    <Label for="email">Email address</Label>
+                    <Input id="email" type="email" name="email" required v-focus autocomplete="email" inputmode="email" autocapitalize="none" placeholder="email@example.com" class="field" />
+                    <InputError :message="errors.email" />
+                </div>
+
+                <div class="rise grid gap-2" style="animation-delay: 80ms" @keydown="checkCaps" @keyup="checkCaps">
+                    <Label for="password">Password</Label>
+                    <PasswordInput id="password" name="password" required autocomplete="current-password" placeholder="Password" class="field" />
+                    <Transition name="drop">
+                        <p v-if="capsLock" role="status" class="text-sm font-medium text-primary">Caps Lock is on.</p>
+                    </Transition>
+                    <InputError :message="errors.password" />
+                    <TextLink v-if="canResetPassword" :href="request()" class="justify-self-end py-1 text-sm">Forgot your password?</TextLink>
+                </div>
+
+                <Label for="remember" class="rise flex min-h-11 items-center gap-3" style="animation-delay: 160ms">
+                    <Checkbox id="remember" name="remember" />
+                    <span>Remember me</span>
+                </Label>
+
+                <Button type="submit" :disabled="processing" data-test="login-button" class="submit rise h-12 w-full text-base sm:h-10 sm:text-sm" style="animation-delay: 240ms">
+                    <Spinner v-if="processing" />
+                    {{ processing ? 'Logging in…' : 'Log in' }}
+                </Button>
             </div>
-
-            <div class="rise grid gap-2" style="animation-delay: 80ms" @keydown="checkCaps" @keyup="checkCaps">
-                <Label for="password">Password</Label>
-                <PasswordInput id="password" name="password" required autocomplete="current-password" placeholder="Password" class="field" />
-                <Transition name="drop">
-                    <p v-if="capsLock" role="status" class="text-sm font-medium text-primary">Caps Lock is on.</p>
-                </Transition>
-                <InputError :message="errors.password" />
-                <TextLink v-if="canResetPassword" :href="request()" class="justify-self-end py-1 text-sm">Forgot your password?</TextLink>
-            </div>
-
-            <Label for="remember" class="rise flex min-h-11 items-center gap-3" style="animation-delay: 160ms">
-                <Checkbox id="remember" name="remember" />
-                <span>Remember me</span>
-            </Label>
-
-            <Button type="submit" :disabled="processing" data-test="login-button" class="submit rise h-12 w-full text-base sm:h-10 sm:text-sm" style="animation-delay: 240ms">
-                <Spinner v-if="processing" />
-                {{ processing ? 'Logging in…' : 'Log in' }}
-            </Button>
         </Form>
 
         <dialog ref="denied" aria-labelledby="denied-title" class="denied m-auto max-h-[90dvh] w-[min(24rem,92vw)] overflow-y-auto rounded-2xl border bg-card p-6 text-center text-foreground shadow-xl backdrop:bg-black/70" @cancel.prevent>
