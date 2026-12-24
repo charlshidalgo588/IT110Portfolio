@@ -5,6 +5,7 @@ import ProjectCover from '@/components/ProjectCover.vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { ExternalLink, FolderKanban, ImageOff, Link2Off, Pencil, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
+import { useAdminMotion } from '@/composables/useAdminMotion';
 
 type Project = { id: number; title: string; description: string; category: string; project_url?: string; image_url?: string | null };
 const props = defineProps<{ projects: Project[] }>();
@@ -60,6 +61,7 @@ function glow(event: PointerEvent) {
     el.style.setProperty('--x', `${event.clientX - box.left}px`);
     el.style.setProperty('--y', `${event.clientY - box.top}px`);
 }
+useAdminMotion();
 </script>
 
 <template>

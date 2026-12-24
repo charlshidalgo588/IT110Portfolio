@@ -5,6 +5,7 @@ import ProjectCover from '@/components/ProjectCover.vue';
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { CalendarPlus, FolderKanban, Tags, Users } from '@lucide/vue';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useAdminMotion } from '@/composables/useAdminMotion';
 
 type Project = { id: number; title: string; description: string; category: string; created_at: string; updated_at: string; image_url?: string | null };
 const props = defineProps<{ projects: Project[]; userCount: number; system: Record<string, string> }>();
@@ -132,10 +133,6 @@ function showThisMonth() {
 let frame = 0;
 onMounted(() => {
     window.addEventListener('keydown', onKey);
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        progress.value = 1;
-        return;
-    }
     const start = performance.now();
     const tick = (now: number) => {
         const t = Math.min(1, Math.max(0, (now - start) / 800));
@@ -165,6 +162,7 @@ function trackPointer(event: PointerEvent) {
 }
 const formatDate = (value: string) => new Date(value).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' });
 
+useAdminMotion();
 </script>
 
 <template>

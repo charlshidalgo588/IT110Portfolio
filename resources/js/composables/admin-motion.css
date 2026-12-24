@@ -1,0 +1,17 @@
+.admin { overflow-x: clip; }
+.admin .panel, .admin .hero { transition: box-shadow .3s, border-color .3s, translate .3s; }
+.admin .touched { border-color: var(--primary); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 22%, transparent); }
+.admin :is(button, a):active { scale: .97; }
+.admin .hero a[href$='/create'] { animation: admin-pulse 2.2s ease-in-out infinite; }
+@keyframes admin-pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--primary) 25%, transparent); } }
+
+@media (max-width: 639px) {
+    .admin input { min-height: 2.75rem; font-size: 1rem; }
+    .admin .hero { padding: 1.25rem 1rem; }
+    .admin .hero > div:last-child { width: 100%; }
+    .admin .hero > div:last-child > a { flex: 1; padding-block: .65rem; text-align: center; }
+    .admin button[aria-pressed], .admin article :is(a, button):not(h2 a) { min-height: 2.5rem; }
+    /* Projects page: keep the three counters in one row. */
+    .admin .enter:has(> button.panel) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+    .admin .enter > button.panel > svg { display: none; }
+}
