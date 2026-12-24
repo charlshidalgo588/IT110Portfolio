@@ -4,6 +4,8 @@
 Caraga State University
 Developed by Charls Hidalgo
 
+**Live site:** https://charls-portfolio.up.railway.app/
+
 ## Overview
 
 This web application has two parts. The **public portfolio** presents my profile, skills and projects to visitors. The **private admin dashboard** lets me, as the portfolio owner, manage those projects and read messages sent through the contact form.
@@ -19,6 +21,7 @@ This web application has two parts. The **public portfolio** presents my profile
 | Sign-in and owner-only management | Starter kit sign-in with the `manage-portfolio` permission |
 | FormKit form and server-side validation | `ProjectForm.vue`, `StoreProjectRequest`, `UpdateProjectRequest` |
 | Changes persist after refreshing | Records are saved in SQLite |
+| Bonus: Hosting | [Live on Railway](https://charls-portfolio.up.railway.app/) |
 | Bonus: Contact and Inbox | Contact form and `/admin/messages` |
 
 ## Features
@@ -86,7 +89,7 @@ The seeder in step 4 creates this account. Sign in at http://localhost:8000/logi
 |---|---|
 | charlshidalgo588@gmail.com | password |
 
-This password is for local testing only. Change it on any hosted copy.
+This password is for local testing only. The live site uses a different password.
 
 ## Database
 
