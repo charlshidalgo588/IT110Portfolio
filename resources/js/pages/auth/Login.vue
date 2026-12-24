@@ -43,13 +43,13 @@ function logout(next: string) {
     <AuthShell title="Log in to your account" description="Sign in to manage your portfolio projects" :status="status">
         <Form v-bind="store.form()" :reset-on-success="['password']" v-slot="{ errors, processing }" class="login w-full min-w-0">
             <div class="grid gap-5" :class="{ shake: Object.keys(errors).length }">
-                <div class="rise grid gap-2">
+                <div class="rise grid gap-2" style="animation-delay: 300ms">
                     <Label for="email">Email address</Label>
                     <Input id="email" type="email" name="email" required v-focus autocomplete="email" inputmode="email" autocapitalize="none" placeholder="email@example.com" class="field" />
                     <InputError :message="errors.email" />
                 </div>
 
-                <div class="rise grid gap-2" style="animation-delay: 80ms" @keydown="checkCaps" @keyup="checkCaps">
+                <div class="rise grid gap-2" style="animation-delay: 450ms" @keydown="checkCaps" @keyup="checkCaps">
                     <Label for="password">Password</Label>
                     <PasswordInput id="password" name="password" required autocomplete="current-password" placeholder="Password" class="field" />
                     <Transition name="drop">
@@ -59,12 +59,12 @@ function logout(next: string) {
                     <TextLink v-if="canResetPassword" :href="request()" class="justify-self-end py-1 text-sm">Forgot your password?</TextLink>
                 </div>
 
-                <Label for="remember" class="rise flex min-h-11 items-center gap-3" style="animation-delay: 160ms">
+                <Label for="remember" class="rise flex min-h-11 items-center gap-3" style="animation-delay: 600ms">
                     <Checkbox id="remember" name="remember" />
                     <span>Remember me</span>
                 </Label>
 
-                <Button type="submit" :disabled="processing" data-test="login-button" class="submit rise h-12 w-full text-base sm:h-10 sm:text-sm" style="animation-delay: 240ms">
+                <Button type="submit" :disabled="processing" data-test="login-button" class="submit rise h-12 w-full text-base sm:h-10 sm:text-sm" style="animation-delay: 750ms">
                     <Spinner v-if="processing" />
                     {{ processing ? 'Logging in…' : 'Log in' }}
                 </Button>
@@ -88,13 +88,16 @@ function logout(next: string) {
 @media (max-width: 639px) {
     .login :deep(input:not([type='checkbox'])) { height: 3rem; font-size: 1rem; }
 }
-.rise { animation: rise .5s ease-out backwards; }
+.rise { animation: rise .9s cubic-bezier(.2,.7,.2,1) backwards; }
+/* The button slides in, then keeps pulsing. */
+.submit.rise { animation: rise .9s ease-out backwards, pulse 2.2s ease-in-out 1.8s infinite; }
 .submit:active { scale: .97; }
 .shake { animation: shake .4s ease; }
 .denied[open] { animation: pop .3s ease-out; }
 .drop-enter-active, .drop-leave-active { transition: opacity .2s, transform .2s; }
 .drop-enter-from, .drop-leave-to { opacity: 0; transform: translateY(-6px); }
-@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes rise { from { opacity: 0; transform: translateY(32px); } }
+@keyframes pulse { 50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--primary) 25%, transparent); } }
 @keyframes pop { from { opacity: 0; transform: scale(.92); } }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (prefers-reduced-motion: reduce) {
