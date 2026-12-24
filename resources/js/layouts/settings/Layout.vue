@@ -1,71 +1,37 @@
 <script setup lang="ts">
-import { Link } from '@inertiajs/vue3';
-import Heading from '@/components/Heading.vue';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { useCurrentUrl } from '@/composables/useCurrentUrl';
-import { toUrl } from '@/lib/utils';
-import { edit as editAppearance } from '@/routes/appearance';
-import { edit as editProfile } from '@/routes/profile';
-import { edit as editSecurity } from '@/routes/security';
-import type { NavItem } from '@/types';
+import { Link, usePage } from '@inertiajs/vue3';
+import { Palette, ShieldCheck, UserRound } from '@lucide/vue';
+import { edit as appearance } from '@/routes/appearance';
+import { edit as profile } from '@/routes/profile';
+import { edit as security } from '@/routes/security';
 
-const sidebarNavItems: NavItem[] = [
-    {
-        title: 'Profile',
-        href: editProfile(),
-    },
-    {
-        title: 'Security',
-        href: editSecurity(),
-    },
-    {
-        title: 'Appearance',
-        href: editAppearance(),
-    },
+const page = usePage();
+const tabs = [
+    { title: 'Profile', href: profile().url, icon: UserRound },
+    { title: 'Security', href: security().url, icon: ShieldCheck },
+    { title: 'Appearance', href: appearance().url, icon: Palette },
 ];
-
-const { isCurrentOrParentUrl } = useCurrentUrl();
+const isActive = (href: string) => page.url.split('?')[0] === href;
 </script>
 
 <template>
-    <div class="px-4 py-6">
-        <Heading
-            title="Settings"
-            description="Manage your profile and account settings"
-        />
+    <div class="mx-auto w-full max-w-6xl px-4 py-4 md:px-8">
+        <p class="text-3xl font-bold uppercase" style="font-family: var(--font-display, 'Barlow Condensed', sans-serif)">Settings</p>
 
-        <div class="flex flex-col lg:flex-row lg:space-x-12">
-            <aside class="w-full max-w-xl lg:w-48">
-                <nav
-                    class="flex flex-col space-y-1 space-x-0"
-                    aria-label="Settings"
-                >
-                    <Button
-                        v-for="item in sidebarNavItems"
-                        :key="toUrl(item.href)"
-                        variant="ghost"
-                        :class="[
-                            'w-full justify-start',
-                            { 'bg-muted': isCurrentOrParentUrl(item.href) },
-                        ]"
-                        as-child
-                    >
-                        <Link :href="item.href">
-                            <component :is="item.icon" class="h-4 w-4" />
-                            {{ item.title }}
-                        </Link>
-                    </Button>
-                </nav>
-            </aside>
+        <nav aria-label="Settings" class="mt-2 mb-4 flex gap-1 overflow-x-auto border-b">
+            <Link
+                v-for="tab in tabs"
+                :key="tab.href"
+                :href="tab.href"
+                :aria-current="isActive(tab.href) ? 'page' : undefined"
+                class="flex shrink-0 items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--nav-accent)]"
+                :class="isActive(tab.href) ? 'border-[var(--nav-accent)] text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'"
+            >
+                <component :is="tab.icon" class="size-4" aria-hidden="true" />
+                {{ tab.title }}
+            </Link>
+        </nav>
 
-            <Separator class="my-6 lg:hidden" />
-
-            <div class="flex-1 md:max-w-2xl">
-                <section class="max-w-xl space-y-12">
-                    <slot />
-                </section>
-            </div>
-        </div>
+        <slot />
     </div>
 </template>

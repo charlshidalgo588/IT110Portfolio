@@ -3,15 +3,19 @@ import AppLogo from '@/components/AppLogo.vue';
 import NavUser from '@/components/NavUser.vue';
 import {
     Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel,
-    SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
+    SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { Link, usePage } from '@inertiajs/vue3';
-import { ExternalLink, FolderKanban, FolderPlus, LayoutDashboard } from '@lucide/vue';
-import { computed } from 'vue';
+import { FolderKanban, FolderPlus, LayoutDashboard } from '@lucide/vue';
+import { computed, watch } from 'vue';
 
 const page = usePage();
 const path = computed(() => page.url.split('?')[0]);
+
+// On phones, close the drawer after moving to another page.
+const { setOpenMobile } = useSidebar();
+watch(path, () => setOpenMobile(false));
 
 const groups = [
     { label: 'Overview', items: [{ title: 'Dashboard', href: dashboard().url, icon: LayoutDashboard }] },
@@ -32,18 +36,18 @@ const isActive = (href: string) =>
 
 <template>
     <Sidebar collapsible="icon" variant="sidebar">
-        <SidebarHeader class="h-16 justify-center">
+        <SidebarHeader class="h-14 justify-center">
             <SidebarMenu>
                 <SidebarMenuItem>
-                    <SidebarMenuButton size="lg" as-child>
+                    <SidebarMenuButton size="lg" class="h-10" as-child>
                         <Link :href="dashboard().url"><AppLogo /></Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>
             </SidebarMenu>
         </SidebarHeader>
 
-        <SidebarContent class="pt-2">
-            <SidebarGroup v-for="group in groups" :key="group.label">
+        <SidebarContent class="gap-0 pt-1">
+            <SidebarGroup v-for="group in groups" :key="group.label" class="py-1">
                 <SidebarGroupLabel>{{ group.label }}</SidebarGroupLabel>
                 <SidebarMenu>
                     <SidebarMenuItem v-for="item in group.items" :key="item.href">
@@ -52,19 +56,6 @@ const isActive = (href: string) =>
                                 <component :is="item.icon" />
                                 <span>{{ item.title }}</span>
                             </Link>
-                        </SidebarMenuButton>
-                    </SidebarMenuItem>
-                </SidebarMenu>
-            </SidebarGroup>
-
-            <SidebarGroup class="mt-auto">
-                <SidebarMenu>
-                    <SidebarMenuItem>
-                        <SidebarMenuButton as-child tooltip="View portfolio">
-                            <a href="/" target="_blank" rel="noopener">
-                                <ExternalLink />
-                                <span>View portfolio</span>
-                            </a>
                         </SidebarMenuButton>
                     </SidebarMenuItem>
                 </SidebarMenu>

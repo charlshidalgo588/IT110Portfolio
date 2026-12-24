@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref, type Directive } from 'vue';
+import AccessDeniedDialog from '@/components/AccessDeniedDialog.vue';
+import ContactForm from '@/components/ContactForm.vue';
 import { useAppearance } from '@/composables/useAppearance';
 
 type Project = { id: number; title: string; description: string; category: string; project_url?: string; image_url?: string | null; created_at: string };
 const props = defineProps<{ projects: Project[] }>();
 
-const sections = ['about', 'projects', 'skills', 'data'];
-const sectionNames: Record<string, string> = { about: 'About me', projects: 'Projects', skills: 'Skills', data: 'Insights' };
+const sections = ['about', 'projects', 'skills', 'data', 'contact'];
+const sectionNames: Record<string, string> = { about: 'About me', projects: 'Projects', skills: 'Skills', data: 'Insights', contact: 'Contact' };
 const aboutItems = [
     { title: 'Data and BI', text: 'I turn messy records into answers you can act on with PostgreSQL, Apache Hop and Power BI.' },
     { title: 'Web development', text: 'I build Laravel and Vue.js apps that replace manual lists with one easy system.' },
@@ -986,6 +988,7 @@ onBeforeUnmount(() => {
                 </div>
             </section>
 
+            <ContactForm />
         </main>
 
         <dialog ref="viewer" class="m-auto w-[min(60rem,94vw)] rounded-lg border bg-card p-3 text-card-foreground backdrop:bg-black/80" @click.self="viewer?.close()">
@@ -997,6 +1000,8 @@ onBeforeUnmount(() => {
         </dialog>
 
         <a v-show="showTop" href="#top" class="fixed right-4 bottom-4 z-10 rounded-full bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground shadow-lg">Back to top</a>
+
+        <AccessDeniedDialog />
 
         <footer class="border-t bg-card px-4 py-8 text-center text-sm text-muted-foreground">
             <p>© {{ new Date().getFullYear() }} Charls Benedict Hidalgo. All rights reserved.</p>
