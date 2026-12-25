@@ -58,12 +58,13 @@ function toggleTheme() {
             <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
                 <Link :href="home()" class="min-w-0 truncate font-bold tracking-tight">Charls Benedict Hidalgo</Link>
                 <div class="flex shrink-0 items-center gap-3 text-sm">
-                    <Link :href="home()" class="py-1 hover:text-primary"><span class="hidden sm:inline">Back to portfolio</span><span class="sm:hidden">Back</span></Link>
                     <button type="button" class="relative h-7 w-14 shrink-0 rounded-full border bg-muted hover:border-primary" aria-label="Switch between light and dark mode" title="Light / dark mode" @click="toggleTheme">
-                        <span class="absolute top-0.5 left-0.5 flex size-5.5 items-center justify-center rounded-full bg-primary text-xs text-primary-foreground transition-transform duration-300 dark:translate-x-7" aria-hidden="true">
-                            <span class="dark:hidden">☀</span><span class="hidden dark:inline">☾</span>
+                        <span class="absolute top-0.5 left-0.5 flex size-5.5 items-center justify-center rounded-full bg-primary text-primary-foreground transition-transform duration-300 dark:translate-x-7">
+                            <svg class="size-3.5 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></svg>
+                            <svg class="hidden size-3.5 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z" /></svg>
                         </span>
                     </button>
+                    <Link :href="home()" class="py-1 hover:text-primary"><span class="hidden sm:inline">Back to portfolio</span><span class="sm:hidden">Back</span></Link>
                 </div>
             </div>
         </nav>
@@ -122,6 +123,7 @@ function toggleTheme() {
 
 <style scoped>
 .auth :deep(:is(a, button):focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+nav :is(a, button):active { scale: .96; }
 .hero { background: radial-gradient(60rem 30rem at 85% 0%, color-mix(in srgb, var(--primary) 14%, transparent), transparent 70%); }
 .hero :deep(canvas) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .track { animation: slide-left 55s linear infinite; }
